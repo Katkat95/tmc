@@ -665,7 +665,6 @@ extern u32 WriteSaveFile(u32 index, SaveFile* saveFile); /* src/save.c */
 #endif
 
 #ifdef PC_PORT
-static void DrawFileSelectSettingsHint(void);
 static void HandlePortSettingsMenu(void);
 static void DrawPortSettingsMenu(void);
 #endif
@@ -1092,11 +1091,6 @@ static void HandleFileSelect(void) {
 
     sFileSelectDefaultHandlers[gChooseFileState.state]();
     sub_08050A64(gFileSelectState.unk6);
-#ifdef PC_PORT
-    if (Port_Config_PortSettingsMenuEnabled()) {
-        DrawFileSelectSettingsHint();
-    }
-#endif
 }
 
 void sub_08050848(void) {
@@ -1250,24 +1244,6 @@ void sub_08050940(void) {
 }
 
 #ifdef PC_PORT
-static void DrawFileSelectSettingsHint(void) {
-    static const u8 sSettingsHintText[] = "L Settings";
-    Font font;
-
-    gChooseFileState.unk_0x12 = 1;
-    MemClear(&gBG0Buffer[0x34], 0x40);
-    gScreen.bg0.updated = 1;
-
-    MemCopy(&gUnk_080FC844, &font, sizeof(font));
-    font.dest = &gBG0Buffer[0x34];
-    font.width = 0x60;
-    font.right_align = 0;
-    font.sm_border = 0;
-    font.draw_border = 0;
-    ShowTextBox((uintptr_t)sSettingsHintText, &font);
-    gScreen.bg0.updated = 1;
-}
-
 static void HandlePortSettingsMenu(void) {
     s32 row;
 

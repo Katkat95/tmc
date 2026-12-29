@@ -111,6 +111,9 @@ static const unsigned char kBlur5hFragSpv[] = {
 static const unsigned char kCrtRfP2FragSpv[] = {
 #include "crt_rf_p2.frag.spv.h"
 };
+static const unsigned char kHd2dFragSpv[] = {
+#include "hd2d.frag.spv.h"
+};
 static constexpr size_t kPassthroughVertSpvSize = sizeof(kPassthroughVertSpv);
 static constexpr size_t kPassthroughFragSpvSize = sizeof(kPassthroughFragSpv);
 static constexpr size_t kLcdGridFragSpvSize = sizeof(kLcdGridFragSpv);
@@ -121,9 +124,14 @@ static constexpr size_t kCrtCompositeFragSpvSize = sizeof(kCrtCompositeFragSpv);
 static constexpr size_t kCrtRfFragSpvSize = sizeof(kCrtRfFragSpv);
 static constexpr size_t kBlur5hFragSpvSize = sizeof(kBlur5hFragSpv);
 static constexpr size_t kCrtRfP2FragSpvSize = sizeof(kCrtRfP2FragSpv);
+static constexpr size_t kHd2dFragSpvSize = sizeof(kHd2dFragSpv);
+
+extern "C" uint8_t gMain[];
 
 #if defined(__APPLE__)
 #include "port_gpu_msl_shaders.inl"
+static const unsigned char* kHd2dFragMsl = nullptr;
+static constexpr size_t kHd2dFragMslSize = 0;
 #endif
 
 static SDL_GPUDevice* sDevice = nullptr;
@@ -312,6 +320,8 @@ extern "C" bool Port_GPU_Init(SDL_Window* window) {
           TMC_GPU_SHADER_SIZE(kCrtCompositeFragMslSize, kCrtCompositeFragSpvSize), 1, "crt_composite" },
         { TMC_GPU_SHADER_CODE(kCrtRfP2FragMsl, kCrtRfP2FragSpv),
           TMC_GPU_SHADER_SIZE(kCrtRfP2FragMslSize, kCrtRfP2FragSpvSize), 1, "crt_rf_p2" },
+        { TMC_GPU_SHADER_CODE(kHd2dFragMsl, kHd2dFragSpv),
+          TMC_GPU_SHADER_SIZE(kHd2dFragMslSize, kHd2dFragSpvSize), 1, "hd2d" },
     };
     /* Prepass spec — same layout. nullptr code = single-pass filter. */
     struct {
@@ -328,6 +338,7 @@ extern "C" bool Port_GPU_Init(SDL_Window* window) {
         { nullptr, 0, 0, nullptr }, /* CRT_COMPOSITE */
         { TMC_GPU_SHADER_CODE(kBlur5hFragMsl, kBlur5hFragSpv),
           TMC_GPU_SHADER_SIZE(kBlur5hFragMslSize, kBlur5hFragSpvSize), 0, "blur5h" }, /* CRT_RF */
+        { nullptr, 0, 0, nullptr }, /* HD2D          */
     };
     for (int i = 0; i < PORT_GPU_FILTER_COUNT; ++i) {
         SDL_GPUShaderCreateInfo fci = {};
@@ -552,7 +563,9 @@ extern "C" bool Port_GPU_ClaimWindow(SDL_Window* window, int fb_width, int fb_he
      * without rebuilding. Recognised values: "off" (default),
      * "lcd_grid", "scanline", "handheld", "vignette". */
     if (const char* f = std::getenv("TMC_GPU_FILTER")) {
-        if (std::strcmp(f, "lcd_grid") == 0)
+        if (std::strcmp(f, "off") == 0)
+            sActiveFilter = PORT_GPU_FILTER_NONE;
+        else if (std::strcmp(f, "lcd_grid") == 0)
             sActiveFilter = PORT_GPU_FILTER_LCD_GRID;
         else if (std::strcmp(f, "scanline") == 0)
             sActiveFilter = PORT_GPU_FILTER_SCANLINE;
@@ -564,6 +577,8 @@ extern "C" bool Port_GPU_ClaimWindow(SDL_Window* window, int fb_width, int fb_he
             sActiveFilter = PORT_GPU_FILTER_CRT_COMPOSITE;
         else if (std::strcmp(f, "crt_rf") == 0)
             sActiveFilter = PORT_GPU_FILTER_CRT_RF;
+        else if (std::strcmp(f, "hd2d") == 0)
+            sActiveFilter = PORT_GPU_FILTER_HD2D;
         if (sActiveFilter != PORT_GPU_FILTER_NONE) {
             std::fprintf(stderr, "[gpu] filter at startup: %s\n", Port_GPU_FilterName(sActiveFilter));
         }
@@ -928,7 +943,8 @@ extern "C" bool Port_GPU_PresentFrame(const uint32_t* fb, int fb_w, int fb_h, in
          * up with the actual draw area. */
         u.viewport[0] = (float)frameW;
         u.viewport[1] = (float)frameH;
-        u._pad[0] = u._pad[1] = 0.0f;
+        u._pad[0] = (float)SDL_GetTicks() * 0.001f;
+        u._pad[1] = (gMain[2] == 2 /* TASK_GAME */) ? 0.0f : 1.0f;
         SDL_PushGPUFragmentUniformData(cmd, /*slot_index=*/0, &u, sizeof(u));
     }
 
@@ -1142,6 +1158,8 @@ extern "C" const char* Port_GPU_FilterName(PortGpuFilter f) {
             return "CRT Composite (GPU)";
         case PORT_GPU_FILTER_CRT_RF:
             return "CRT RF (GPU)";
+        case PORT_GPU_FILTER_HD2D:
+            return "HD-2D (GPU)";
         default:
             return "?";
     }

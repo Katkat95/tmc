@@ -200,7 +200,7 @@ add_requires("guilite")
 -- without libpng there, port_bugreport.cpp fails to compile (png.h
 -- missing) and the whole release build dies.
 if is_plat("mingw", "windows") then
-    add_requires("libpng")
+    add_requires("libpng", {system = false})
     add_requires("zlib")
 elseif is_plat("android") then
     -- NDK triplet has no system packages; build both from source (small,
@@ -809,6 +809,7 @@ target("tmc_pc")
         add_files("port/shaders/build/crt_rf.frag.spv")
         add_files("port/shaders/build/blur5h.frag.spv")
         add_files("port/shaders/build/crt_rf_p2.frag.spv")
+        add_files("port/shaders/build/hd2d.frag.spv")
         add_files("port/shaders/build/ppu_raster.vert.spv")
         add_files("port/shaders/build/ppu_raster.frag.spv")
         add_files("port/shaders/build/voxel.vert.spv")
