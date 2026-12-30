@@ -235,13 +235,13 @@ void Scroll1(RoomControls* controls) {
         s32 maxScrollY = controls->origin_y + controls->height - DISPLAY_HEIGHT;
         if (controls->scroll_x == restX && controls->scroll_x > controls->origin_x &&
             controls->scroll_x < maxScrollX) {
-            gPortScrollSubX = (s16)((u32)controls->camera_target->x.HALF.LO >> 8);
+            gPortScrollSubX = (s16)(((u32)controls->camera_target->x.HALF.LO >> 8) & 0xFFu);
         } else {
             gPortScrollSubX = 0;
         }
         if (controls->scroll_y == restY && controls->scroll_y > controls->origin_y &&
             controls->scroll_y < maxScrollY) {
-            gPortScrollSubY = (s16)((u32)controls->camera_target->y.HALF.LO >> 8);
+            gPortScrollSubY = (s16)(((u32)controls->camera_target->y.HALF.LO >> 8) & 0xFFu);
         } else {
             gPortScrollSubY = 0;
         }
