@@ -63,6 +63,10 @@ u8 gPortOamSubX[128];
 u8 gPortOamSubY[128];
 s16 gPortScrollSubXLatched = 0;
 s16 gPortScrollSubYLatched = 0;
+s16 gPortBg1ScrollXLatched = 0;
+s16 gPortBg1ScrollYLatched = 0;
+s16 gPortBg2ScrollXLatched = 0;
+s16 gPortBg2ScrollYLatched = 0;
 extern s16 gPortScrollSubX;
 extern s16 gPortScrollSubY;
 void Port_Voxel_LatchOamTags(void) {
@@ -71,6 +75,10 @@ void Port_Voxel_LatchOamTags(void) {
     memcpy(gPortOamSubY, gPortOamSubYBuild, sizeof(gPortOamSubY));
     gPortScrollSubXLatched = gPortScrollSubX;
     gPortScrollSubYLatched = gPortScrollSubY;
+    gPortBg1ScrollXLatched = (s16)gScreen.bg1.xOffset;
+    gPortBg1ScrollYLatched = (s16)gScreen.bg1.yOffset;
+    gPortBg2ScrollXLatched = (s16)gScreen.bg2.xOffset;
+    gPortBg2ScrollYLatched = (s16)gScreen.bg2.yOffset;
 }
 static PortVoxelOamTag sVoxelCtx;
 static u8 sSubXCtx;

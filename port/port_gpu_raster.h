@@ -69,6 +69,10 @@ typedef struct PortGpuRasterFrame {
     bool subpixel_enabled;
     int32_t scroll_sub_x;     /* Q0.8 camera residual (0..255) */
     int32_t scroll_sub_y;     /* Q0.8 camera residual (0..255) */
+    int32_t bg1_scroll_x;     /* VBlank-latched BG1HOFS synced with OAM */
+    int32_t bg1_scroll_y;     /* VBlank-latched BG1VOFS synced with OAM */
+    int32_t bg2_scroll_x;     /* VBlank-latched BG2HOFS synced with OAM */
+    int32_t bg2_scroll_y;     /* VBlank-latched BG2VOFS synced with OAM */
     const uint8_t* oam_sub_x; /* 128 entries, Q0.8 sprite residual (may be NULL) */
     const uint8_t* oam_sub_y; /* 128 entries, Q0.8 sprite residual (may be NULL) */
 } PortGpuRasterFrame;

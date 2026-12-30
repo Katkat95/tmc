@@ -131,10 +131,12 @@ uint bg_text_pixel(int bg, int x, int line, out uint pal_index) {
     int src_x;
 #ifdef PPU_SUBPIXEL_SUPPORT
     if (params.subpix.x != 0 && gPpuScale > 1 && (bg == 1 || bg == 2)) {
+        int lscroll_x = (bg == 1) ? params.bgscroll.x : params.bgscroll.z;
+        int lscroll_y = (bg == 1) ? params.bgscroll.y : params.bgscroll.w;
         int sub_ox = (gSubX * 256) / gPpuScale + params.subpix.y;
         int sub_oy = (gSubY * 256) / gPpuScale + params.subpix.z;
-        src_y = ((((eff_line + scroll_y) << 8) + sub_oy) >> 8) & (map_h * 8 - 1);
-        src_x = ((((eff_x + scroll_x) << 8) + sub_ox) >> 8) & (map_w * 8 - 1);
+        src_y = ((((eff_line + (lscroll_y & 0x1FF)) << 8) + sub_oy) >> 8) & (map_h * 8 - 1);
+        src_x = ((((eff_x + (lscroll_x & 0x1FF)) << 8) + sub_ox) >> 8) & (map_w * 8 - 1);
     } else
 #endif
     {

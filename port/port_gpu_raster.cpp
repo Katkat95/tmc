@@ -77,7 +77,7 @@ struct PortGpuRaster {
     std::vector<uint32_t> cull_scratch;
 };
 
-/* std140 mirror of ppu_raster.frag's Params (6 + 16 = 22 16-byte vectors). */
+/* std140 mirror of ppu_raster.frag's Params (7 + 16 = 23 16-byte vectors). */
 struct RasterParams {
     int32_t geom[4];    /* width, height, mode, affine */
     uint32_t misc[4];   /* frame_dispcnt, io_uniform, scale, pad */
@@ -85,6 +85,7 @@ struct RasterParams {
     int32_t wsmsg[4];   /* msg_shift, msg_x0, msg_x1, (msg_y0<<16|msg_y1) */
     int32_t wsbase[4];  /* per-BG shadow_base_tile (<0 = none) */
     int32_t subpix[4];  /* enabled(0/1), cam_sub_x, cam_sub_y, pad */
+    int32_t bgscroll[4]; /* latched bg1_x, bg1_y, bg2_x, bg2_y */
     uint32_t oamsub[64]; /* 128 sprites, 2 per u32: (subX | (subY << 8)) */
 };
 
@@ -382,6 +383,10 @@ static bool record_frame(PortGpuRaster* r, const PortGpuRasterFrame* f, SDL_GPUC
     p.subpix[1] = f->scroll_sub_x;
     p.subpix[2] = f->scroll_sub_y;
     p.subpix[3] = 0;
+    p.bgscroll[0] = f->bg1_scroll_x;
+    p.bgscroll[1] = f->bg1_scroll_y;
+    p.bgscroll[2] = f->bg2_scroll_x;
+    p.bgscroll[3] = f->bg2_scroll_y;
     if (f->subpixel_enabled && f->oam_sub_x && f->oam_sub_y) {
         for (int i = 0; i < 64; ++i) {
             const int i0 = i * 2;

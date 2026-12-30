@@ -36,6 +36,8 @@ layout(set = 3, binding = 0, std140) uniform Params {
     ivec4 wsbase;
     /* subpix: x=enabled(0/1), y=cam_sub_x(Q0.8), z=cam_sub_y(Q0.8), w=pad */
     ivec4 subpix;
+    /* bgscroll: VBlank-latched bg1_x, bg1_y, bg2_x, bg2_y synced with OAM. */
+    ivec4 bgscroll;
     /* oamsub: 128 sprites packed as 2x16-bit (subX | (subY << 8)) per uint. */
     uvec4 oamsub[16];
 } params;
