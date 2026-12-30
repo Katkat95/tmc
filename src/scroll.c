@@ -83,6 +83,13 @@ void SetRoomTransitionTypeForBorder2Warp(s32);
 
 extern const s8 gShakeOffsets[];
 
+#ifdef PC_PORT
+/* Fractional Q8.8 camera residual (0..255 = 0..255/256 px) captured for
+ * optional sub-pixel rendering in the supersampled GPU PPU rasterizer. */
+s16 gPortScrollSubX = 0;
+s16 gPortScrollSubY = 0;
+#endif
+
 void UpdateScroll(void) {
     static void (*const gUnk_0811E768[])(RoomControls*) = {
         Scroll0, Scroll1, Scroll2, NULL, Scroll4, Scroll5,
@@ -212,6 +219,15 @@ void Scroll1(RoomControls* controls) {
         }
     }
     UpdateScreenShake();
+#ifdef PC_PORT
+    if (controls->camera_target != NULL && controls->scrollAction == 1) {
+        gPortScrollSubX = (s16)((u32)controls->camera_target->x.HALF.LO >> 8);
+        gPortScrollSubY = (s16)((u32)controls->camera_target->y.HALF.LO >> 8);
+    } else {
+        gPortScrollSubX = 0;
+        gPortScrollSubY = 0;
+    }
+#endif
 }
 
 void Scroll2(RoomControls* controls) {
@@ -297,6 +313,10 @@ void Scroll2Sub2(RoomControls* controls) {
 
     controls->shake_duration = 0;
     UpdateScreenShake();
+#ifdef PC_PORT
+    gPortScrollSubX = 0;
+    gPortScrollSubY = 0;
+#endif
 }
 
 void sub_0807FEC8(RoomControls* controls) {

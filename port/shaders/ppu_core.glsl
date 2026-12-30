@@ -126,12 +126,23 @@ uint bg_text_pixel(int bg, int x, int line, out uint pal_index) {
     int mv = mosaic_on ? int(((mosaic_reg >> 4u) & 0xFu) + 1u) : 1;
 
     int eff_line = (mv == 1) ? line : (line / mv) * mv;
-    int src_y = (eff_line + scroll_y) & (map_h * 8 - 1);
+    int eff_x = (mh == 1) ? sample_x : (sample_x / mh) * mh;
+    int src_y;
+    int src_x;
+#ifdef PPU_SUBPIXEL_SUPPORT
+    if (params.subpix.x != 0 && gPpuScale > 1 && (bg == 1 || bg == 2)) {
+        int sub_ox = (gSubX * 256) / gPpuScale + params.subpix.y;
+        int sub_oy = (gSubY * 256) / gPpuScale + params.subpix.z;
+        src_y = ((((eff_line + scroll_y) << 8) + sub_oy) >> 8) & (map_h * 8 - 1);
+        src_x = ((((eff_x + scroll_x) << 8) + sub_ox) >> 8) & (map_w * 8 - 1);
+    } else
+#endif
+    {
+        src_y = (eff_line + scroll_y) & (map_h * 8 - 1);
+        src_x = (eff_x + scroll_x) & (map_w * 8 - 1);
+    }
     int tile_row = src_y / 8;
     int pixel_y = src_y % 8;
-
-    int eff_x = (mh == 1) ? sample_x : (sample_x / mh) * mh;
-    int src_x = (eff_x + scroll_x) & (map_w * 8 - 1);
     int tile_col = src_x / 8;
     int pixel_x = src_x % 8;
 
@@ -343,11 +354,25 @@ bool obj_resolve(int x, int line, uint line_dispcnt, out uint out_col, out int o
         } else {
             bool hflip = ((attr1 >> 12u) & 1u) != 0u;
             bool vflip = ((attr1 >> 13u) & 1u) != 0u;
-            int draw_x = hflip ? (obj_w - 1 - eff_sx) : eff_sx;
-            int draw_y = eff_line - obj_y;
-            if (vflip) {
-                draw_y = obj_h - 1 - draw_y;
+            int se_x = eff_sx;
+            int se_y = eff_line - obj_y;
+#ifdef PPU_SUBPIXEL_SUPPORT
+            if (params.subpix.x != 0 && gPpuScale > 1) {
+                uint packed = oamsub.data[i >> 1];
+                uint entry = ((i & 1) != 0) ? (packed >> 16u) : (packed & 0xFFFFu);
+                int osub_x = int(entry & 0xFFu);
+                int osub_y = int((entry >> 8u) & 0xFFu);
+                int rel_x = osub_x - params.subpix.y;
+                int rel_y = osub_y - params.subpix.z;
+                se_x = ((eff_sx << 8) + (gSubX * 256) / gPpuScale - rel_x) >> 8;
+                se_y = (((eff_line - obj_y) << 8) + (gSubY * 256) / gPpuScale - rel_y) >> 8;
+                if (se_x < 0 || se_x >= obj_w || se_y < 0 || se_y >= obj_h) {
+                    continue;
+                }
             }
+#endif
+            int draw_x = hflip ? (obj_w - 1 - se_x) : se_x;
+            int draw_y = vflip ? (obj_h - 1 - se_y) : se_y;
             tex_x = draw_x;
             tex_y = draw_y;
         }

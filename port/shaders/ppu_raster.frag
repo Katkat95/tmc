@@ -6,7 +6,7 @@
  *
  * Binding order (must match port_gpu_raster.cpp SSBO slots):
  *   set=2 b0 bg_palette, b1 io_per_line, b2 vram, b3 obj_palette, b4 oam,
- *   b5 affine_ref, b6 ws_shadow, b7 obj_cull; set=3 b0 params.
+ *   b5 affine_ref, b6 ws_shadow, b7 obj_cull, b8 oam_sub; set=3 b0 params.
  */
 #extension GL_GOOGLE_include_directive : require
 
@@ -22,6 +22,8 @@ layout(set = 2, binding = 6, std430) readonly buffer WsShadow { uint data[]; } w
 /* Per-line OBJ candidate lists (port_gpu_obj_cull): stride 129, slot 0 = count,
  * slots 1..count = OAM indices ascending. */
 layout(set = 2, binding = 7, std430) readonly buffer ObjCull { uint data[]; } objcull;
+/* Packed 128-entry Q0.8 (subX | (subY << 8)) OAM residuals (2 per u32 word). */
+layout(set = 2, binding = 8, std430) readonly buffer OamSub { uint data[]; } oamsub;
 
 layout(set = 3, binding = 0, std140) uniform Params {
     /* geom: x=frame_width, y=height, z=mode(GBA), w=affine(0/1) */
@@ -34,10 +36,13 @@ layout(set = 3, binding = 0, std140) uniform Params {
     ivec4 wsmsg;
     /* wsbase: per-BG shadow_base_tile (x=bg0..w=bg3); a value <0 = no shadow */
     ivec4 wsbase;
+    /* subpix: x=enabled(0/1), y=cam_sub_x(Q0.8), z=cam_sub_y(Q0.8), w=pad */
+    ivec4 subpix;
 } params;
 
 layout(location = 0) out vec4 oColor;
 
+#define PPU_SUBPIXEL_SUPPORT 1
 #include "ppu_core.glsl"
 
 void main() {

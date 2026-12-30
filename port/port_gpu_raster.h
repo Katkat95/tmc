@@ -64,6 +64,13 @@ typedef struct PortGpuRasterFrame {
      * NULL when no BG has a shadow (then ws_shadow_base_tile are all <0). */
     const uint16_t* ws_shadow;
     int ws_shadow_halfwords; /* total halfwords in ws_shadow (4*32*ws_cols) */
+
+    /* Optional sub-pixel camera & sprite rendering (active only when scale > 1). */
+    bool subpixel_enabled;
+    int32_t scroll_sub_x;     /* Q0.8 camera residual (0..255) */
+    int32_t scroll_sub_y;     /* Q0.8 camera residual (0..255) */
+    const uint8_t* oam_sub_x; /* 128 entries, Q0.8 sprite residual (may be NULL) */
+    const uint8_t* oam_sub_y; /* 128 entries, Q0.8 sprite residual (may be NULL) */
 } PortGpuRasterFrame;
 
 /* Create a rasterizer on `device` from vertex/fragment shader blobs in

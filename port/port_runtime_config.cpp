@@ -140,6 +140,8 @@ bool sDecoupleRender = true;
 bool sShowFps = false;
 /* Snap the presented 2D frame to an exact integer multiple of GBA pixels. */
 bool sIntegerScaling = false;
+/* Sub-pixel camera & sprite motion (requires GPU rasterizer + Internal scale > 1). */
+bool sSubpixelCamera = false;
 /* Experimental 3D room view on the SDL_GPU backend (port_voxel.cpp). */
 bool sVoxelView = false;
 bool sVoxelWallFade = true;
@@ -343,6 +345,7 @@ const BoolCfg kBoolCfg[] = {
     { "decouple_render", &sDecoupleRender, true },
     { "show_fps", &sShowFps, false },
     { "integer_scaling", &sIntegerScaling, false },
+    { "subpixel_camera", &sSubpixelCamera, false },
     { "voxel_view", &sVoxelView, false },
     { "voxel_wall_fade", &sVoxelWallFade, true },
     { "tts_enabled", &sTtsEnabled, false },
@@ -983,6 +986,14 @@ extern "C" bool Port_Config_GetIntegerScaling(void) {
 extern "C" void Port_Config_SetIntegerScaling(bool on) {
     sIntegerScaling = on;
     sConfigJson["integer_scaling"] = on;
+    SaveConfig();
+}
+extern "C" bool Port_Config_GetSubpixelCamera(void) {
+    return sSubpixelCamera;
+}
+extern "C" void Port_Config_SetSubpixelCamera(bool on) {
+    sSubpixelCamera = on;
+    sConfigJson["subpixel_camera"] = on;
     SaveConfig();
 }
 extern "C" bool Port_Config_GetVoxelView(void) {

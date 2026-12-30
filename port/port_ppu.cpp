@@ -1404,6 +1404,17 @@ static bool Port_PPU_TryGpuRaster(void) {
             if ((size_t)sw * (size_t)sh <= kMaxScaledPixels) {
                 PortGpuRasterFrame sf = f;
                 sf.scale = S;
+                if (Port_Config_GetSubpixelCamera()) {
+                    extern uint8_t gPortOamSubX[128];
+                    extern uint8_t gPortOamSubY[128];
+                    extern int16_t gPortScrollSubX;
+                    extern int16_t gPortScrollSubY;
+                    sf.subpixel_enabled = true;
+                    sf.scroll_sub_x = gPortScrollSubX;
+                    sf.scroll_sub_y = gPortScrollSubY;
+                    sf.oam_sub_x = gPortOamSubX;
+                    sf.oam_sub_y = gPortOamSubY;
+                }
                 if (Port_GpuRaster_RenderReadback(sGpuRaster, &sf, sScaledBufStorage, sw)) {
                     Port_PPU_ColorCorrectBuffer(sScaledBufStorage, sw * sh);
                     sSuperW = sw;

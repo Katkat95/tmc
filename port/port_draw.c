@@ -55,10 +55,20 @@ extern u32 gFrameObjLists[50016];
  * an entity (or its deferred shadow) is being drawn. */
 PortVoxelOamTag gPortVoxelOamTagsBuild[128];
 PortVoxelOamTag gPortVoxelOamTags[128];
+/* Fractional Q8.8 residual (0..255 = 0..255/256 px) per OAM slot for optional
+ * sub-pixel sprite rendering in the supersampled GPU PPU rasterizer. */
+u8 gPortOamSubXBuild[128];
+u8 gPortOamSubYBuild[128];
+u8 gPortOamSubX[128];
+u8 gPortOamSubY[128];
 void Port_Voxel_LatchOamTags(void) {
     memcpy(gPortVoxelOamTags, gPortVoxelOamTagsBuild, sizeof(gPortVoxelOamTags));
+    memcpy(gPortOamSubX, gPortOamSubXBuild, sizeof(gPortOamSubX));
+    memcpy(gPortOamSubY, gPortOamSubYBuild, sizeof(gPortOamSubY));
 }
 static PortVoxelOamTag sVoxelCtx;
+static u8 sSubXCtx;
+static u8 sSubYCtx;
 
 static inline u32 ReadU32Unaligned(const void* p) {
     u32 v;
@@ -517,6 +527,8 @@ static void RenderSpritePieces(const u8* data, /* pointer to frame data (count b
         gPortVoxelOamTagsBuild[updated & 0x7F].trueX = (s16)x;
         gPortVoxelOamTagsBuild[updated & 0x7F].trueY = (s16)y;
         gPortVoxelOamTagsBuild[updated & 0x7F].parked = parked;
+        gPortOamSubXBuild[updated & 0x7F] = sSubXCtx;
+        gPortOamSubYBuild[updated & 0x7F] = sSubYCtx;
 
         updated++;
     }
@@ -932,6 +944,8 @@ static void ProcessEntityForDraw(Entity* entity) {
     sVoxelCtx.kind = PORT_VOXEL_OAM_ENTITY;
     sVoxelCtx.layer = entity->collisionLayer;
     sVoxelCtx.groundY = (s16)(y - entity->z.HALF.HI);
+    sSubXCtx = (u8)((u32)entity->x.HALF.LO >> 8);
+    sSubYCtx = (u8)(((u32)entity->y.HALF.LO + (u32)entity->z.HALF.LO) >> 8);
 
     /* Check shadow flag (bit 3 of spritePriority byte, offset 0x29) */
     s8 prioRaw = *(s8*)&entity->spritePriority;
@@ -1033,6 +1047,8 @@ static void ProcessDrawList(EntityDrawList* list) {
             return;
         ProcessEntityForDraw(list->entries[i]);
         sVoxelCtx.kind = PORT_VOXEL_OAM_HUD;
+        sSubXCtx = 0;
+        sSubYCtx = 0;
     }
 }
 
@@ -1194,6 +1210,8 @@ void ram_DrawEntities(void) {
         sVoxelCtx.kind = PORT_VOXEL_OAM_DECAL;
         ProcessDeferredList();
         sVoxelCtx.kind = PORT_VOXEL_OAM_HUD;
+        sSubXCtx = 0;
+        sSubYCtx = 0;
 
         /* NOTE: do NOT clear list->count here. The list is cleared at
          * the start of ram_UpdateEntities (mode=0) so registrations
