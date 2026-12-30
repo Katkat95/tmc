@@ -1407,11 +1407,11 @@ static bool Port_PPU_TryGpuRaster(void) {
                 if (Port_Config_GetSubpixelCamera()) {
                     extern uint8_t gPortOamSubX[128];
                     extern uint8_t gPortOamSubY[128];
-                    extern int16_t gPortScrollSubX;
-                    extern int16_t gPortScrollSubY;
+                    extern int16_t gPortScrollSubXLatched;
+                    extern int16_t gPortScrollSubYLatched;
                     sf.subpixel_enabled = true;
-                    sf.scroll_sub_x = gPortScrollSubX;
-                    sf.scroll_sub_y = gPortScrollSubY;
+                    sf.scroll_sub_x = gPortScrollSubXLatched;
+                    sf.scroll_sub_y = gPortScrollSubYLatched;
                     sf.oam_sub_x = gPortOamSubX;
                     sf.oam_sub_y = gPortOamSubY;
                 }

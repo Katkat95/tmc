@@ -61,10 +61,16 @@ u8 gPortOamSubXBuild[128];
 u8 gPortOamSubYBuild[128];
 u8 gPortOamSubX[128];
 u8 gPortOamSubY[128];
+s16 gPortScrollSubXLatched = 0;
+s16 gPortScrollSubYLatched = 0;
+extern s16 gPortScrollSubX;
+extern s16 gPortScrollSubY;
 void Port_Voxel_LatchOamTags(void) {
     memcpy(gPortVoxelOamTags, gPortVoxelOamTagsBuild, sizeof(gPortVoxelOamTags));
     memcpy(gPortOamSubX, gPortOamSubXBuild, sizeof(gPortOamSubX));
     memcpy(gPortOamSubY, gPortOamSubYBuild, sizeof(gPortOamSubY));
+    gPortScrollSubXLatched = gPortScrollSubX;
+    gPortScrollSubYLatched = gPortScrollSubY;
 }
 static PortVoxelOamTag sVoxelCtx;
 static u8 sSubXCtx;
@@ -633,6 +639,9 @@ static void ClearEntityDrawLists(void) {
 typedef struct {
     s32 packed0; /* screenX * 64 + shadowType */
     s32 packed1; /* screenY * 64 + priority   */
+    u8 subX;
+    u8 subY;
+    u8 _pad[2];
 } DeferredEntry;
 
 typedef struct {
@@ -1038,6 +1047,8 @@ static void ProcessEntityForDraw(Entity* entity) {
     de->packed1 = deferY * 64 + prioBits;
     u8 shadowType = (*(u8*)&entity->spriteSettings & 0x30) >> 4;
     de->packed0 = x * 64 + shadowType;
+    de->subX = (u8)((u32)entity->x.HALF.LO >> 8);
+    de->subY = (u8)((u32)entity->y.HALF.LO >> 8);
 }
 
 /* ---- ProcessDrawList (port of sub_080B2534) ---- */
@@ -1178,6 +1189,8 @@ static void ProcessDeferredList(void) {
         const u8* frameData = sShadowFramePtrs[listType];
         if (frameData == NULL)
             continue;
+        sSubXCtx = de->subX;
+        sSubYCtx = de->subY;
         RenderSpritePieces(frameData, (s16)screenX, (s16)screenY, 0, extra);
     }
 }
