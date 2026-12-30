@@ -31,11 +31,10 @@ enum {
     SSBO_AFFINE_REF = 5,
     SSBO_WS_SHADOW = 6,
     SSBO_OBJ_CULL = 7,
-    SSBO_OAM_SUB = 8,
-    SSBO_SLOT_COUNT = 9
+    SSBO_SLOT_COUNT = 8
 };
-/* Binds all 9: +per-line OBJ candidate cull +sub-pixel OAM residuals. */
-#define PORT_GPU_RASTER_NUM_SSBO 9
+/* Binds all 8 (SDL_GPU per-stage limit): +per-line OBJ candidate cull. */
+#define PORT_GPU_RASTER_NUM_SSBO 8
 struct PortGpuRaster {
     SDL_GPUDevice* device = nullptr;
     SDL_GPUGraphicsPipeline* pipeline = nullptr;
@@ -76,18 +75,17 @@ struct PortGpuRaster {
     std::vector<int32_t> aff_scratch;
     /* Per-line OBJ candidate lists, rebuilt per frame (stride 129). */
     std::vector<uint32_t> cull_scratch;
-    /* Packed 128-entry Q0.8 (subX | (subY << 8)) OAM residuals (2 per word). */
-    uint32_t oam_sub_scratch[64] = {};
 };
 
-/* std140 mirror of ppu_raster.frag's Params (six 16-byte vectors). */
+/* std140 mirror of ppu_raster.frag's Params (6 + 16 = 22 16-byte vectors). */
 struct RasterParams {
-    int32_t geom[4];   /* width, height, mode, affine */
-    uint32_t misc[4];  /* frame_dispcnt, io_uniform, scale, pad */
-    int32_t ws[4];     /* bg_clip_x, ws_cols, hud_right_anchor, hud_right_native_x */
-    int32_t wsmsg[4];  /* msg_shift, msg_x0, msg_x1, (msg_y0<<16|msg_y1) */
-    int32_t wsbase[4]; /* per-BG shadow_base_tile (<0 = none) */
-    int32_t subpix[4]; /* enabled(0/1), cam_sub_x, cam_sub_y, pad */
+    int32_t geom[4];    /* width, height, mode, affine */
+    uint32_t misc[4];   /* frame_dispcnt, io_uniform, scale, pad */
+    int32_t ws[4];      /* bg_clip_x, ws_cols, hud_right_anchor, hud_right_native_x */
+    int32_t wsmsg[4];   /* msg_shift, msg_x0, msg_x1, (msg_y0<<16|msg_y1) */
+    int32_t wsbase[4];  /* per-BG shadow_base_tile (<0 = none) */
+    int32_t subpix[4];  /* enabled(0/1), cam_sub_x, cam_sub_y, pad */
+    uint32_t oamsub[64]; /* 128 sprites, 2 per u32: (subX | (subY << 8)) */
 };
 
 static SDL_GPUShader* make_shader(SDL_GPUDevice* dev, SDL_GPUShaderFormat format, const char* entrypoint,
@@ -335,21 +333,8 @@ static bool record_frame(PortGpuRaster* r, const PortGpuRasterFrame* f, SDL_GPUC
     r->cull_scratch.assign((size_t)f->frame_height * PORT_GPU_OBJ_CULL_STRIDE, 0);
     Port_GpuObjCull_Build(f->oam, f->frame_width, f->frame_height, r->cull_scratch.data());
 
-    /* Pack per-OAM Q0.8 sub-pixel residuals (128 sprites, 2 per u32 word). */
-    if (f->subpixel_enabled && f->oam_sub_x && f->oam_sub_y) {
-        for (int i = 0; i < 64; ++i) {
-            const int i0 = i * 2;
-            const int i1 = i0 + 1;
-            const uint32_t lo = (uint32_t)f->oam_sub_x[i0] | ((uint32_t)f->oam_sub_y[i0] << 8u);
-            const uint32_t hi = (uint32_t)f->oam_sub_x[i1] | ((uint32_t)f->oam_sub_y[i1] << 8u);
-            r->oam_sub_scratch[i] = lo | (hi << 16u);
-        }
-    } else {
-        std::memset(r->oam_sub_scratch, 0, sizeof(r->oam_sub_scratch));
-    }
-
     /* Coalesce all SSBO uploads into one arena (one map/unmap), then one copy
-     * per slot — replaces N separate map/unmap pairs, the raster's hot cost. */
+     * per slot — replaces 8 separate map/unmap pairs, the raster's hot cost. */
     static const uint32_t ws_dummy = 0u;
     const bool has_ws = (f->ws_shadow && f->ws_shadow_halfwords > 0);
     PendingUpload up[SSBO_SLOT_COUNT] = {
@@ -362,7 +347,6 @@ static bool record_frame(PortGpuRaster* r, const PortGpuRasterFrame* f, SDL_GPUC
         { SSBO_WS_SHADOW, has_ws ? (const void*)f->ws_shadow : (const void*)&ws_dummy,
           has_ws ? (Uint32)(f->ws_shadow_halfwords * (int)sizeof(uint16_t)) : (Uint32)sizeof(ws_dummy), 0 },
         { SSBO_OBJ_CULL, r->cull_scratch.data(), (Uint32)(r->cull_scratch.size() * sizeof(uint32_t)), 0 },
-        { SSBO_OAM_SUB, r->oam_sub_scratch, (Uint32)sizeof(r->oam_sub_scratch), 0 },
     };
     SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cmd);
     bool ok = flush_uploads(r, cp, up, SSBO_SLOT_COUNT);
@@ -395,6 +379,15 @@ static bool record_frame(PortGpuRaster* r, const PortGpuRasterFrame* f, SDL_GPUC
     p.subpix[1] = f->scroll_sub_x;
     p.subpix[2] = f->scroll_sub_y;
     p.subpix[3] = 0;
+    if (f->subpixel_enabled && f->oam_sub_x && f->oam_sub_y) {
+        for (int i = 0; i < 64; ++i) {
+            const int i0 = i * 2;
+            const int i1 = i0 + 1;
+            const uint32_t lo = (uint32_t)f->oam_sub_x[i0] | ((uint32_t)f->oam_sub_y[i0] << 8u);
+            const uint32_t hi = (uint32_t)f->oam_sub_x[i1] | ((uint32_t)f->oam_sub_y[i1] << 8u);
+            p.oamsub[i] = lo | (hi << 16u);
+        }
+    }
 
     SDL_GPUColorTargetInfo ct;
     SDL_zero(ct);
