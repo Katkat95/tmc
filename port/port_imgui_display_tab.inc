@@ -259,6 +259,21 @@ static void DrawRibbonDisplayTab(void) {
                    Port_PPU_CycleFilter);
 
         if (gpuActive && Port_GPU_GetFilter() == PORT_GPU_FILTER_HD2D) {
+            auto ApplyHd2dPreset = [](float bloom, float tilt, float sun, float motes, float vig) {
+                Port_Config_SetHd2dBloom(bloom);
+                Port_Config_SetHd2dTiltShift(tilt);
+                Port_Config_SetHd2dSunbeams(sun);
+                Port_Config_SetHd2dMotes(motes);
+                Port_Config_SetHd2dVignette(vig);
+            };
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::Text("  HD-2D preset");
+            ImGui::TableSetColumnIndex(1);
+            if (ImGui::Button("Subtle##hd2d_p0")) ApplyHd2dPreset(0.45f, 0.35f, 0.40f, 0.40f, 0.45f);
+            ImGui::SameLine();
+            if (ImGui::Button("Octopath##hd2d_p1")) ApplyHd2dPreset(1.00f, 1.00f, 1.00f, 1.00f, 1.00f);
+            ImGui::SameLine();
+            if (ImGui::Button("Cinema##hd2d_p2")) ApplyHd2dPreset(1.45f, 1.55f, 1.45f, 1.35f, 1.40f);
             auto Hd2dSlider = [](const char* label, const char* id, float (*getter)(void), void (*setter)(float)) {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0); ImGui::Text("  %s", label);
