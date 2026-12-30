@@ -292,21 +292,27 @@ bool obj_resolve(int x, int line, uint line_dispcnt, out uint out_col, out int o
             bw *= 2;
             bh *= 2;
         }
+        int obj_pad = 0;
+#ifdef PPU_SUBPIXEL_SUPPORT
+        if (!affine && params.subpix.x != 0 && gPpuScale > 1) {
+            obj_pad = 1;
+        }
+#endif
         int obj_y = int(attr0 & 0xFFu);
         if (obj_y >= 160) {
             obj_y -= 256;
         }
-        if (line < obj_y || line >= obj_y + bh) {
+        if (line < obj_y - obj_pad || line >= obj_y + bh + obj_pad) {
             continue;
         }
         int obj_x = int(attr1 & 0x1FFu);
         if (obj_x >= frame_width) {
             obj_x -= 512;
         }
-        if (obj_x + bw <= 0 || obj_x >= viewport) {
+        if (obj_x + bw + obj_pad <= 0 || obj_x - obj_pad >= viewport) {
             continue;
         }
-        if (x < obj_x || x >= obj_x + bw) {
+        if (x < obj_x - obj_pad || x >= obj_x + bw + obj_pad) {
             continue;
         }
 

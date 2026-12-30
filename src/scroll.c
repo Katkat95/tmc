@@ -220,9 +220,31 @@ void Scroll1(RoomControls* controls) {
     }
     UpdateScreenShake();
 #ifdef PC_PORT
-    if (controls->camera_target != NULL && controls->scrollAction == 1) {
-        gPortScrollSubX = (s16)((u32)controls->camera_target->x.HALF.LO >> 8);
-        gPortScrollSubY = (s16)((u32)controls->camera_target->y.HALF.LO >> 8);
+    if (controls->camera_target != NULL && controls->scrollAction == 1 && controls->shake_duration == 0) {
+#if MODE1_GBA_WIDTH > 240
+        s32 restX = Port_Widescreen_CameraRestX(controls->camera_target->x.HALF.HI);
+        s32 maxScrollX = controls->origin_x + controls->width - wsViewW;
+        if (maxScrollX < controls->origin_x) {
+            maxScrollX = controls->origin_x;
+        }
+#else
+        s32 restX = controls->camera_target->x.HALF.HI - 0x78;
+        s32 maxScrollX = controls->origin_x + controls->width - 0xf0;
+#endif
+        s32 restY = controls->camera_target->y.HALF.HI - 0x50;
+        s32 maxScrollY = controls->origin_y + controls->height - DISPLAY_HEIGHT;
+        if (controls->scroll_x == restX && controls->scroll_x > controls->origin_x &&
+            controls->scroll_x < maxScrollX) {
+            gPortScrollSubX = (s16)((u32)controls->camera_target->x.HALF.LO >> 8);
+        } else {
+            gPortScrollSubX = 0;
+        }
+        if (controls->scroll_y == restY && controls->scroll_y > controls->origin_y &&
+            controls->scroll_y < maxScrollY) {
+            gPortScrollSubY = (s16)((u32)controls->camera_target->y.HALF.LO >> 8);
+        } else {
+            gPortScrollSubY = 0;
+        }
     } else {
         gPortScrollSubX = 0;
         gPortScrollSubY = 0;

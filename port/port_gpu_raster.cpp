@@ -329,9 +329,12 @@ static bool record_frame(PortGpuRaster* r, const PortGpuRasterFrame* f, SDL_GPUC
         }
     }
 
-    /* Build the per-line OBJ candidate lists (stride 129). */
+    /* Build the per-line OBJ candidate lists (stride 129). Pad non-affine
+     * sprite bounds by 1px when sub-pixel rendering is active so adjacent OAM
+     * pieces and shifted sprite edges never clip or leave seams. */
     r->cull_scratch.assign((size_t)f->frame_height * PORT_GPU_OBJ_CULL_STRIDE, 0);
-    Port_GpuObjCull_Build(f->oam, f->frame_width, f->frame_height, r->cull_scratch.data());
+    Port_GpuObjCull_BuildPadded(f->oam, f->frame_width, f->frame_height, f->subpixel_enabled ? 1 : 0,
+                                r->cull_scratch.data());
 
     /* Coalesce all SSBO uploads into one arena (one map/unmap), then one copy
      * per slot — replaces 8 separate map/unmap pairs, the raster's hot cost. */
