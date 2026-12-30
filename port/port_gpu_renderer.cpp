@@ -169,7 +169,7 @@ static int sSourceW = 0;
 static int sSourceH = 0;
 static bool sWindowClaimed = false;
 static SDL_GPUTextureFormat sSwapFormat = SDL_GPU_TEXTUREFORMAT_INVALID;
-static PortGpuFilter sActiveFilter = PORT_GPU_FILTER_SHARP_BILINEAR;
+static PortGpuFilter sActiveFilter = PORT_GPU_FILTER_HD2D;
 static SDL_GPUShaderFormat sShaderFormat = SDL_GPU_SHADERFORMAT_INVALID;
 
 static const char* Port_GPU_ShaderFormatName(SDL_GPUShaderFormat format) {
