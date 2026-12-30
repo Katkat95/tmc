@@ -297,7 +297,7 @@ bool obj_resolve(int x, int line, uint line_dispcnt, out uint out_col, out int o
         int obj_pad = 0;
 #ifdef PPU_SUBPIXEL_SUPPORT
         if (!affine && params.subpix.x != 0 && gPpuScale > 1) {
-            obj_pad = 1;
+            obj_pad = 2;
         }
 #endif
         int obj_y = int(attr0 & 0xFFu);
@@ -371,8 +371,10 @@ bool obj_resolve(int x, int line, uint line_dispcnt, out uint out_col, out int o
                 uint entry = ((i & 1) != 0) ? (packed >> 16u) : (packed & 0xFFFFu);
                 int osub_x = int(entry & 0xFFu);
                 int osub_y = int((entry >> 8u) & 0xFFu);
-                int rel_x = osub_x - params.subpix.y;
-                int rel_y = osub_y - params.subpix.z;
+                int oam_dx = (params.subpix.w << 24) >> 24;
+                int oam_dy = (params.subpix.w << 16) >> 24;
+                int rel_x = (oam_dx << 8) + osub_x - params.subpix.y;
+                int rel_y = (oam_dy << 8) + osub_y - params.subpix.z;
                 se_x = ((eff_sx << 8) + (gSubX * 256) / gPpuScale - rel_x) >> 8;
                 se_y = (((eff_line - obj_y) << 8) + (gSubY * 256) / gPpuScale - rel_y) >> 8;
                 if (se_x < 0 || se_x >= obj_w || se_y < 0 || se_y >= obj_h) {

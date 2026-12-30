@@ -334,7 +334,7 @@ static bool record_frame(PortGpuRaster* r, const PortGpuRasterFrame* f, SDL_GPUC
      * sprite bounds by 1px when sub-pixel rendering is active so adjacent OAM
      * pieces and shifted sprite edges never clip or leave seams. */
     r->cull_scratch.assign((size_t)f->frame_height * PORT_GPU_OBJ_CULL_STRIDE, 0);
-    Port_GpuObjCull_BuildPadded(f->oam, f->frame_width, f->frame_height, f->subpixel_enabled ? 1 : 0,
+    Port_GpuObjCull_BuildPadded(f->oam, f->frame_width, f->frame_height, f->subpixel_enabled ? 2 : 0,
                                 r->cull_scratch.data());
 
     /* Coalesce all SSBO uploads into one arena (one map/unmap), then one copy
@@ -382,7 +382,7 @@ static bool record_frame(PortGpuRaster* r, const PortGpuRasterFrame* f, SDL_GPUC
     p.subpix[0] = f->subpixel_enabled ? 1 : 0;
     p.subpix[1] = f->scroll_sub_x;
     p.subpix[2] = f->scroll_sub_y;
-    p.subpix[3] = 0;
+    p.subpix[3] = (int32_t)(((uint32_t)(uint8_t)f->oam_scroll_dx) | ((uint32_t)(uint8_t)f->oam_scroll_dy << 8u));
     p.bgscroll[0] = f->bg1_scroll_x;
     p.bgscroll[1] = f->bg1_scroll_y;
     p.bgscroll[2] = f->bg2_scroll_x;

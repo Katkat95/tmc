@@ -67,6 +67,8 @@ s16 gPortBg1ScrollXLatched = 0;
 s16 gPortBg1ScrollYLatched = 0;
 s16 gPortBg2ScrollXLatched = 0;
 s16 gPortBg2ScrollYLatched = 0;
+s16 gPortOamScrollDeltaX = 0;
+s16 gPortOamScrollDeltaY = 0;
 extern s16 gPortScrollSubX;
 extern s16 gPortScrollSubY;
 void Port_Voxel_LatchOamTags(void) {
@@ -79,6 +81,8 @@ void Port_Voxel_LatchOamTags(void) {
     gPortBg1ScrollYLatched = (s16)gScreen.bg1.yOffset;
     gPortBg2ScrollXLatched = (s16)gScreen.bg2.xOffset;
     gPortBg2ScrollYLatched = (s16)gScreen.bg2.yOffset;
+    gPortOamScrollDeltaX = (s16)((gOAMControls._4 - gRoomControls.aff_x) - gRoomControls.scroll_x);
+    gPortOamScrollDeltaY = (s16)((gOAMControls._6 - gRoomControls.aff_y) - gRoomControls.scroll_y);
 }
 static PortVoxelOamTag sVoxelCtx;
 static u8 sSubXCtx;

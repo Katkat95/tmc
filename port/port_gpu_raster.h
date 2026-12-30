@@ -73,6 +73,8 @@ typedef struct PortGpuRasterFrame {
     int32_t bg1_scroll_y;     /* VBlank-latched BG1VOFS synced with OAM */
     int32_t bg2_scroll_x;     /* VBlank-latched BG2HOFS synced with OAM */
     int32_t bg2_scroll_y;     /* VBlank-latched BG2VOFS synced with OAM */
+    int32_t oam_scroll_dx;    /* (gOAMControls._4 - scroll_x) frame-lag delta */
+    int32_t oam_scroll_dy;    /* (gOAMControls._6 - scroll_y) frame-lag delta */
     const uint8_t* oam_sub_x; /* 128 entries, Q0.8 sprite residual (may be NULL) */
     const uint8_t* oam_sub_y; /* 128 entries, Q0.8 sprite residual (may be NULL) */
 } PortGpuRasterFrame;

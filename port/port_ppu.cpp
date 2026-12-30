@@ -1402,6 +1402,8 @@ static bool Port_PPU_TryGpuRaster(void) {
                 extern int16_t gPortBg1ScrollYLatched;
                 extern int16_t gPortBg2ScrollXLatched;
                 extern int16_t gPortBg2ScrollYLatched;
+                extern int16_t gPortOamScrollDeltaX;
+                extern int16_t gPortOamScrollDeltaY;
                 sf.subpixel_enabled = true;
                 sf.scroll_sub_x = gPortScrollSubXLatched;
                 sf.scroll_sub_y = gPortScrollSubYLatched;
@@ -1409,6 +1411,8 @@ static bool Port_PPU_TryGpuRaster(void) {
                 sf.bg1_scroll_y = gPortBg1ScrollYLatched;
                 sf.bg2_scroll_x = gPortBg2ScrollXLatched;
                 sf.bg2_scroll_y = gPortBg2ScrollYLatched;
+                sf.oam_scroll_dx = gPortOamScrollDeltaX;
+                sf.oam_scroll_dy = gPortOamScrollDeltaY;
                 sf.oam_sub_x = gPortOamSubX;
                 sf.oam_sub_y = gPortOamSubY;
             }
