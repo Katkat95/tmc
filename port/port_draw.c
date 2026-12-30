@@ -93,6 +93,17 @@ void Port_Subpix_ClearBuild(void) {
     memset(gPortOamSubWorldBuild, 0, sizeof(gPortOamSubWorldBuild));
     memset(gPortOamSubYCarryBuild, 0, sizeof(gPortOamSubYCarryBuild));
 }
+#include "area.h"
+
+/* Return coarse biome mood for the HD-2D presentation shader:
+ * 0 = outdoor/overworld, 1 = indoor, 2 = dungeon, 3 = cave. */
+int Port_Subpix_GetBiome(void) {
+    const u8 meta = gArea.areaMetadata;
+    if (meta & AR_IS_OVERWORLD) return 0;
+    if (meta & AR_IS_MOLE_CAVE) return 3;
+    if (meta & AR_IS_DUNGEON) return 2;
+    return 1;
+}
 void Port_Subpix_LatchBgOnly(void) {
     Port_Subpix_UpdateBgState();
     gPortScrollSubXLatched = 0;
